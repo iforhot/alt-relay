@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{background:#111;color:#eee;font-family:monospace;padding:10px;max-width:500px;margin:auto}input,select,button,textarea{width:100%;box-sizing:border-box;margin:4px 0;padding:8px;background:#222;color:#fff;border:1px solid #444;font-family:monospace}input[type=range]{padding:0}.g{display:grid;grid-template-columns:1fr 1fr;gap:4px}.r{display:flex;gap:4px}textarea{height:85px;font-size:10px}.b{border:1px solid #333;padding:6px;margin:6px 0}</style>
+<b>Multi-Alt Controller</b>
+<div class=b>
+<input id=rm placeholder="Room Code">
+<input id=mu placeholder="Main Username">
+<button onclick=go()>1. Connect & Generate Script</button>
+<div id=st>Disconnected</div>
+<textarea id=cb readonly></textarea>
+<button onclick="cb.select();navigator.clipboard.writeText(cb.value)">2. Copy Script (Delta autoexec)</button>
+</div>
+<div class=b>
+<select id=ta><option value=ALL>ALL ALTS (0)</option></select>
+<input id=tp placeholder="Target Player (blank = Main)">
+<div>Radius/Space: <span id=rv>6</span> | Speed: <span id=sv>4</span></div>
+<div class=r><input type=range id=rd min=2 max=50 value=6 oninput=uc()><input type=range id=sp min=1 max=25 value=4 oninput=uc()></div>
+<div class=g>
+<button onclick="sn('TP_MAIN')">Go Main</button><button onclick="sn('TP_PLR')">Go Player</button>
+<button onclick="sf('FORM_CIRCLE')">Circle</button><button onclick="sf('FORM_LINE')">Line</button>
+<button onclick="so(1)">Orbit ON</button><button onclick="so(0)">Orbit OFF</button>
+<button onclick="sn('FOLLOW_ON')">Follow ON</button><button onclick="sn('FOLLOW_OFF')">Follow OFF</button>
+<button onclick="sn('CLICK_ON')">Click ON</button><button onclick="sn('CLICK_OFF')">Click OFF</button>
+<button onclick="sn('JUMP')">Jump</button><button onclick="sn('SIT')">Sit</button>
+<button onclick="sn('SPIN')">Spin</button><button onclick="sn('RESET')">Reset</button>
+</div>
+<div class=r><input id=ct placeholder="Chat..."><button style=width:30% onclick=sc()>Say</button></div>
+</div>
+<script>
+let w,al=[],ar="",rt,pt,U="wss://://onrender.com";
+rm.value="ALT-"+Math.random().toString(36).slice(2,8).toUpperCase();
+function go(){
+ let r=rm.value.trim(),m=mu.value.trim()||"MAIN_USER";if(!r)return;ar=r;
+ clearTimeout(rt);clearInterval(pt);if(w){w.onclose=null;w.close()}
+ cb.value=`repeat task.wait()until game:IsLoaded()local H,P,R,V,T=game:GetService("HttpService"),game:GetService("Players"),game:GetService("RunService"),game:GetService("VirtualUser"),game:GetService("TextChatService")local lp=P.LocalPlayer local wf=(WebSocket and WebSocket.connect)or(syn and syn.websocket and syn.websocket.connect)if not wf then return end lp.Idled:Connect(function()V:CaptureController()V:ClickButton2(Vector2.new())end)local fol,orb,clk,on,rad,spd,off,ang=false,false,false,"${m}",6,4,0,0 local function fp(n)n=n:lower()for _,p in ipairs(P:GetPlayers())do if p.Name:lower():find(n,1,true)or p.DisplayName:lower():find(n,1,true)then return p end end end local function gi(l)if not l then return 1,1 end for i,n in ipairs(l)do if n==lp.Name then return i,#l end end return 1,#l end R.Heartbeat:Connect(function(dt)local c=lp.Character local h=c and c:FindFirstChild("HumanoidRootPart")if h and orb then local t=fp(on)if t and t.Character and t.Character:FindFirstChild("HumanoidRootPart")then ang=ang+dt*spd local p=t.Character.HumanoidRootPart.Position h.CFrame=CFrame.new(p+Vector3.new(math.cos(ang+off)*rad,0,math.sin(ang+off)*rad),p)end end end)task.spawn(function()while task.wait(.2)do if fol and not orb and lp.Character and lp.Character:FindFirstChild("Humanoid")then local m=fp("${m}")if m and m.Character and m.Character:FindFirstChild("HumanoidRootPart")then lp.Character.Humanoid:MoveTo(m.Character.HumanoidRootPart.Position)end end if clk then V:CaptureController()V:ClickButton1(Vector2.new())end end end)local function hm(raw)local ok,d=pcall(function()return H:JSONDecode(raw)end)if not ok or type(d)~="table"then return end local c=lp.Character local h,u=c and c:FindFirstChild("HumanoidRootPart"),c and c:FindFirstChildOfClass("Humanoid")if d.cmd=="JUMP"and u then u.Jump=true elseif d.cmd=="SIT"and u then u.Sit=not u.Sit elseif d.cmd=="SPIN"and h then h.CFrame=h.CFrame*CFrame.Angles(0,math.rad(90),0)elseif d.cmd=="RESET"and u then u.Health=0 elseif d.cmd=="FOLLOW_ON"then fol=true;orb=false elseif d.cmd=="FOLLOW_OFF"then fol=false elseif d.cmd=="CLICK_ON"then clk=true elseif d.cmd=="CLICK_OFF"then clk=false elseif d.cmd=="ORBIT_ON"then orb=true;fol=false;on=(d.arg~=""and d.arg)or"${m}";rad=tonumber(d.rad)or 6;spd=tonumber(d.spd)or 4;local i,t=gi(d.list)off=t>1 and((i-1)/t)*math.pi*2 or 0 elseif d.cmd=="ORBIT_CFG"then rad=tonumber(d.rad)or rad;spd=tonumber(d.spd)or spd elseif d.cmd=="ORBIT_OFF"then orb=false elseif d.cmd=="FORM_CIRCLE"and h then orb=false;fol=false;local t=fp((d.arg~=""and d.arg)or"${m}")if t and t.Character and t.Character:FindFirstChild("HumanoidRootPart")then local r,i,tot=tonumber(d.rad)or 6,gi(d.list)local a=((i-1)/tot)*math.pi*2 local p=t.Character.HumanoidRootPart.Position h.CFrame=CFrame.new(p+Vector3.new(math.cos(a)*r,0,math.sin(a)*r),p)end elseif d.cmd=="FORM_LINE"and h then orb=false;fol=false;local t=fp((d.arg~=""and d.arg)or"${m}")if t and t.Character and t.Character:FindFirstChild("HumanoidRootPart")then local s=math.max(3,(tonumber(d.rad)or 6)/2)local i,tot=gi(d.list)h.CFrame=t.Character.HumanoidRootPart.CFrame*CFrame.new((i-(tot+1)/2)*s,0,4)end elseif d.cmd=="TP_MAIN"and h then local m=fp("${m}")if m and m.Character and m.Character:FindFirstChild("HumanoidRootPart")then h.CFrame=m.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3)end elseif d.cmd=="TP_PLR"and h then local t=fp((d.arg~=""and d.arg)or"${m}")if t and t.Character and t.Character:FindFirstChild("HumanoidRootPart")then h.CFrame=t.Character.HumanoidRootPart.CFrame*CFrame.new(0,0,3)end elseif d.cmd=="CHAT"and d.arg~=""then pcall(function()if T.ChatVersion==Enum.ChatVersion.TextChatService then T.TextChannels.RBXGeneral:SendAsync(d.arg)else game:GetService("ReplicatedStorage").DefaultChatSystemChatEvents.SayMessageRequest:FireServer(d.arg,"All")end end)end end task.spawn(function()while true do local ok,s=pcall(function()return wf("${U}")end)if ok and s then local a=true;pcall(function()s:Send(H:JSONEncode({type="join",role="alt",room="${r}",name=lp.Name}))end)s.OnMessage:Connect(hm)s.OnClose:Connect(function()a=false end)while a do task.wait(20)if not a or not pcall(function()s:Send('{"type":"ping"}')end)then a=false end end end task.wait(4)end end)`;
+ os(r);
+}
+function os(r){
+ st.innerText="Connecting...";w=new WebSocket(U);
+ w.onopen=()=>{w.send(JSON.stringify({type:"join",role:"web",room:r}));st.innerText="Connected ("+r+")";pt=setInterval(()=>w.readyState==1&&w.send('{"type":"ping"}'),20000)};
+ w.onclose=()=>{clearInterval(pt);st.innerText="Reconnecting...";rt=setTimeout(()=>ar==r&&os(r),3000)};
+ w.onmessage=e=>{let d=JSON.parse(e.data);if(d.type=="alts"){al=d.list;let c=ta.value;ta.innerHTML=`<option value=ALL>ALL ALTS (${al.length})</option>`+al.map(n=>`<option value="${n}">${n}</option>`).join("");ta.value=al.includes(c)?c:"ALL"}};
+}
+function uc(){rv.innerText=rd.value;sv.innerText=sp.value;w&&w.readyState==1&&w.send(JSON.stringify({type:"cmd",target:ta.value,cmd:"ORBIT_CFG",rad:rd.value,spd:sp.value}))}
+function so(s){w&&w.readyState==1&&w.send(JSON.stringify({type:"cmd",target:ta.value,cmd:s?"ORBIT_ON":"ORBIT_OFF",arg:tp.value.trim(),rad:rd.value,spd:sp.value,list:al}))}
+function sf(c){w&&w.readyState==1&&w.send(JSON.stringify({type:"cmd",target:ta.value,cmd:c,arg:tp.value.trim(),rad:rd.value,list:al}))}
+function sn(c){w&&w.readyState==1&&w.send(JSON.stringify({type:"cmd",target:ta.value,cmd:c,arg:tp.value.trim()}))}
+function sc(){let a=ct.value.trim();if(a&&w&&w.readyState==1){w.send(JSON.stringify({type:"cmd",target:ta.value,cmd:"CHAT",arg:a}));ct.value=""}}
+</script>
